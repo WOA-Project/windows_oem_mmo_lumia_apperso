@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|ARM64"><Configuration>Debug</Configuration><Platform>ARM64</Platform></ProjectConfiguration>
+    <ProjectConfiguration Include="Release|ARM64"><Configuration>Release</Configuration><Platform>ARM64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6C1E52B8-0F7A-4C53-9A5E-2F6B8D1E7A40}</ProjectGuid>
+    <RootNamespace>apperso</RootNamespace>
+    <WindowsSDKDesktopARM64Support>true</WindowsSDKDesktopARM64Support>
+    <WindowsTargetPlatformVersion>10.0.16299.0</WindowsTargetPlatformVersion>
+    <EwdkRoot Condition="'$(EwdkRoot)' == ''">E:\</EwdkRoot>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v141</PlatformToolset>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Debug'">true</UseDebugLibraries>
+    <UseDebugLibraries Condition="'$(Configuration)'=='Release'">false</UseDebugLibraries>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)build\$(Platform)\$(Configuration)\apperso\</OutDir>
+    <IntDir>$(OutDir)obj\</IntDir>
+    <TargetName>apperso</TargetName>
+    <LinkIncremental Condition="'$(Configuration)'=='Release'">false</LinkIncremental>
+    <LibraryPath>$(EwdkRoot)Program Files\Microsoft Visual Studio\2017\BuildTools\VC\Tools\MSVC\14.13.26128\lib\arm64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\ucrt\arm64;$(WindowsSdkDir)Lib\$(WindowsTargetPlatformVersion)\um\arm64;$(LibraryPath)</LibraryPath>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <CompileAs>CompileAsC</CompileAs>
+      <PreprocessorDefinitions>APPERSO_STATIC_IMPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Debug'">MultiThreadedDebug</RuntimeLibrary>
+      <RuntimeLibrary Condition="'$(Configuration)'=='Release'">MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;$(ProjectDir)build\rpc-generated\arm64;$(EwdkRoot)Program Files\Microsoft Visual Studio\2017\BuildTools\VC\Tools\MSVC\14.13.26128\include;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\ucrt;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\shared;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\um;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <ModuleDefinitionFile>$(ProjectDir)defs\apperso.def</ModuleDefinitionFile>
+      <AdditionalDependencies>Rpcrt4.lib;SecurityRuntime.lib;$(IntDir)qccium8994.lib;$(IntDir)OemTriggerHelper.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="src\apperso_exports.c" />
+    <ClCompile Include="src\apperso_owner.c" />
+    <ClCompile Include="src\apperso_policy.c" />
+    <ClCompile Include="src\apperso_logger.c" />
+    <ClCompile Include="src\apperso_callbacks.c" />
+    <ClCompile Include="src\apperso_features.c" />
+    <ClCompile Include="src\apperso_deactivation.c" />
+    <ClCompile Include="src\apperso_expiration.c" />
+    <ClCompile Include="src\apperso_multisim.c" />
+    <ClCompile Include="src\apperso_qmi.c" />
+    <ClCompile Include="src\apperso_provider.c" />
+    <ClCompile Include="src\apperso_qmi_session.c" />
+    <ClCompile Include="src\apperso_qmi_service.c" />
+    <ClCompile Include="src\apperso_rpc_security.c" />
+    <ClCompile Include="src\apperso_rpc_native.c" />
+    <ClCompile Include="src\apperso_rpc_manager.c" />
+    <ClCompile Include="src\apperso_rpc_alloc.c" />
+    <ClCompile Include="src\remote_npetsec.c" />
+    <ClCompile Include="build\rpc-generated\arm64\apperso_rpc_s.c" />
+  </ItemGroup>
+  <Target Name="GenerateAppersoRpc" BeforeTargets="ClCompile"
+          Inputs="$(ProjectDir)rpc\apperso_rpc.idl"
+          Outputs="$(ProjectDir)build\rpc-generated\arm64\apperso_rpc_s.c;$(ProjectDir)build\rpc-generated\arm64\apperso_rpc.h">
+    <MakeDir Directories="$(ProjectDir)build\rpc-generated\arm64" />
+    <Exec Command="&quot;$(WindowsSdkDir)bin\$(WindowsTargetPlatformVersion)\x64\midl.exe&quot; /nologo /env arm64 /Oicf /robust /protocol dce /client none /out &quot;$(ProjectDir)build\rpc-generated\arm64&quot; /I &quot;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\shared&quot; /I &quot;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\um&quot; /I &quot;$(WindowsSdkDir)Include\$(WindowsTargetPlatformVersion)\ucrt&quot; &quot;$(ProjectDir)rpc\apperso_rpc.idl&quot;" />
+  </Target>
+  <!-- Import libraries of the phone DLLs that the original also imports statically. -->
+  <Target Name="GenerateImportLibraries" BeforeTargets="Link">
+    <Exec Command="lib.exe /nologo /machine:arm64 &quot;/def:$(ProjectDir)defs\qccium8994.def&quot; &quot;/out:$(IntDir)qccium8994.lib&quot;" />
+    <Exec Command="lib.exe /nologo /machine:arm64 &quot;/def:$(ProjectDir)defs\OemTriggerHelper.def&quot; &quot;/out:$(IntDir)OemTriggerHelper.lib&quot;" />
+  </Target>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

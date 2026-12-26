@@ -1,0 +1,11 @@
+; Original apperso.dll export names and ordinals.
+LIBRARY apperso
+EXPORTS
+    APPerso_DeactivatePersoFeature @1
+    APPerso_GetActivatedPersoFeatures @2
+    APPerso_GetPersoCheckState @3
+    APPerso_GetSupportedPersoFeatures @4
+    APPerso_RegisterNotificationCallback @5
+    APPerso_RegisterResponseCallback @6
+    APPerso_UnRegisterNotificationCallback @7
+    APPerso_UnblockPersoFeature @8

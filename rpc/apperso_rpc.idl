@@ -1,0 +1,100 @@
+//
+// apperso_rpc.idl - local RPC interface served by apperso.dll.
+//
+// The original image (interface at RVA 0x2f518) carries no symbols, so every
+// procedure, type, field and enumerator name below is a recovery name chosen
+// from the behavior of the matching server manager. What is fixed is the
+// wire format: the UUID, version, procedure order and NDR types reproduce
+// the original's 467 procedure-format and 129 type-format bytes exactly
+// (verified by tools\VerifyRpc.ps1). Never reorder procedures or change a
+// parameter type; renaming is safe.
+//
+// Clients are the in-box SIM-lock settings and remote-unlock components;
+// the server is registered on ncalrpc (see apperso_rpc_security.c).
+//
+
+[
+    uuid(e4bea4cc-91e3-4057-afda-95935593ad1e),
+    version(1.0),
+    pointer_default(unique)
+]
+interface apperso_rpc
+{
+    //
+    // NDR16 enumerations. The three types share one wire encoding; only the
+    // values the managers accept are listed.
+    //
+
+    // Card slot selector of apperso_rpc_read_sim_identity (slot + 1).
+    typedef enum apperso_rpc_slot {
+        APPERSO_RPC_SLOT_NONE,
+        APPERSO_RPC_SLOT_1,
+        APPERSO_RPC_SLOT_2
+    } apperso_rpc_slot;
+
+    // SIM-lock state reported by NPETSEC_GetSimlockStatus (status +44). The
+    // meaning of the individual values is not established.
+    typedef enum apperso_rpc_simlock_state {
+        APPERSO_RPC_SIMLOCK_STATE_0,
+        APPERSO_RPC_SIMLOCK_STATE_1,
+        APPERSO_RPC_SIMLOCK_STATE_2
+    } apperso_rpc_simlock_state;
+
+    // Request kind forwarded to NPETSEC_SimlockGetRemoteUnlockRequest
+    // (zero is rejected by the manager).
+    typedef enum apperso_rpc_request_kind {
+        APPERSO_RPC_REQUEST_KIND_0,
+        APPERSO_RPC_REQUEST_KIND_1,
+        APPERSO_RPC_REQUEST_KIND_2
+    } apperso_rpc_request_kind;
+
+    //
+    // SIM identity record (35 bytes). The IMSI is 15 ASCII digits; both
+    // group identifiers are length-prefixed and at most 8 bytes long.
+    //
+    typedef struct apperso_rpc_sim_identity {
+        small card_present, identity_valid;
+        char imsi[15];
+        char gid1_length, gid1[8], gid2_length, gid2[8];
+    } apperso_rpc_sim_identity;
+
+    // 0: IMEI of both radios as ASCII digits.
+    error_status_t apperso_rpc_read_imeis([in] handle_t binding,
+        [in,out,size_is(16)] char *first, [in,out] long *first_length,
+        [in,out,size_is(16)] char *second, [in,out] long *second_length);
+
+    // 1: SIM identity of one card slot. The original declares an array of
+    // 34 records; only the first is written.
+    error_status_t apperso_rpc_read_sim_identity([in] handle_t binding,
+        [in] apperso_rpc_slot slot,
+        [in,out,size_is(34)] apperso_rpc_sim_identity *records);
+
+    // 2: SIM-lock state.
+    error_status_t apperso_rpc_get_simlock_state([in] handle_t binding,
+        [in,out] apperso_rpc_simlock_state *state);
+
+    // 3: temporary unlock end time (NPETSEC 64-bit values).
+    error_status_t apperso_rpc_get_unlock_end_time([in] handle_t binding,
+        [in,out,size_is(8)] hyper *values);
+
+    // 4: remote-unlock request blob.
+    error_status_t apperso_rpc_get_unlock_request([in] handle_t binding,
+        [in] apperso_rpc_request_kind kind, [in,out,size_is(4096)] char *buffer,
+        [in,out] long *length);
+
+    // 5: remote-unlock response blob processing.
+    error_status_t apperso_rpc_process_unlock_response([in] handle_t binding,
+        [in,size_is(length)] char *input, [in] unsigned long length,
+        [in,out,size_is(4096)] char *output, [in,out] long *output_length);
+
+    // 6: apply remote-unlock changes, then re-evaluate every SIM.
+    error_status_t apperso_rpc_apply_unlock_changes([in] handle_t binding,
+        [in] long changes);
+
+    // 7: signal the expiration event this long before the unlock ends.
+    error_status_t apperso_rpc_notify_before_expiration([in] handle_t binding,
+        [in] long lead_time);
+
+    // 8: reset the SIM lock to locked, then re-evaluate every SIM.
+    error_status_t apperso_rpc_reset_to_locked([in] handle_t binding);
+}
